@@ -1,0 +1,27 @@
+# Simulation outputs
+tb/*.out
+tb/*.hex
+tb/*.vcd
+tb/*.log
+__pycache__/
+*.pyc
+
+# FPGA build artifacts
+fpga/db/
+fpga/incremental_db/
+fpga/output_files/
+fpga/simulation/
+fpga/*.qws
+fpga/*.rpt
+fpga/*.summary
+fpga/*.jdi
+fpga/*.sof
+fpga/*.pof
+
+# LibreLane runs (keep final reports/GDS tracked explicitly if desired)
+librelane/runs/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp

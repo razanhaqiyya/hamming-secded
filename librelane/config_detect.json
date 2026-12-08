@@ -1,0 +1,22 @@
+{
+  "DESIGN_NAME": "detect_only",
+  "VERILOG_FILES": [
+    "dir::../src/uart_rx.sv",
+    "dir::../src/uart_tx.sv",
+    "dir::../src/detect_only.sv"
+  ],
+  "CLOCK_PORT": "clk_i",
+  "CLOCK_NET": "clk_i",
+  "CLOCK_PERIOD": 20.0,
+  "FP_SIZING": "relative",
+  "FP_CORE_UTIL": 45,
+  "PL_TARGET_DENSITY_PCT": 55,
+  "SYNTH_STRATEGY": "AREA 0",
+  "RUN_KLAYOUT_DRC": true,
+  "RUN_MAGIC_DRC": true,
+  "RUN_LVS": true,
+  "pdk::sky130*": {
+    "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
+    "CLOCK_PERIOD": 20.0
+  }
+}
