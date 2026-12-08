@@ -21,6 +21,12 @@ fpga/*.pof
 # LibreLane runs (keep final reports/GDS tracked explicitly if desired)
 librelane/runs/
 
+# Local reports, guidebook, and presentation slides (keep local only, exclude from GitHub)
+docs/
+*.docx
+*.pdf
+*.pptx
+
 # OS / Editor
 .DS_Store
 Thumbs.db
