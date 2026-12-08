@@ -597,10 +597,32 @@ def build_report():
     )
     add_code_block(doc, "Kode 5.14 librelane/config.json — Konfigurasi Flow RTL-to-GDSII Sky130 & GF180MCU", read_text("librelane/config.json"))
 
-    add_h2(doc, "5.6 Pembagian Peran Tim")
+    add_h2(doc, "5.6 Panduan Pengoperasian dan Inspeksi Peralatan EDA")
+    add_para(
+        doc,
+        "Untuk memastikan seluruh tahapan verifikasi, prototipe FPGA, dan sintesis ASIC dapat direproduksi dan dievaluasi secara mendalam oleh seluruh anggota tim, Tabel 5.1 merangkum prosedur operasional serta elemen kunci yang wajib diperiksa pada setiap peralatan EDA."
+    )
     add_table(
         doc,
-        "Tabel 5.1 Pembagian Tanggung Jawab dan Kepemilikan Folder Anggota Tim",
+        "Tabel 5.1 Panduan Pengoperasian dan Fokus Inspeksi 9 Peralatan EDA pada Proyek",
+        ["Peralatan EDA", "Perintah / Cara Akses", "Yang Harus Dilihat dan Dieksplorasi"],
+        [
+            ["Python 3", "python3 tb/golden_model.py && python3 tb/gen_vectors.py", "Verifikasi contoh 0xABCD->0x2B78CA, uji exhaustive 1-bit & 2-bit, serta pembentukan file vektor .hex."],
+            ["Icarus Verilog", "cd tb && make sim (iverilog -g2012 & vvp)", "Log PASS/FAIL pada sim_hamming.log, sim_core.log (32/32 transaksi & 100% cakupan FSM), dan sim_detect.log."],
+            ["GTKWave", "gtkwave tb/tb_core.vcd &", "Append sinyal clk_i, mode_i, rx_i, state_r, cw_enc_r, cw_inj_r, syndrome_r, status_o, data_o, tx_o; zoom ke transisi 5 state FSM dan bandingkan biner cw_enc_r vs cw_inj_r pada Mode 1 & Mode 2."],
+            ["Verilator", "cd tb && make lint (verilator --lint-only -Wall)", "Pastikan 0 Warning, 0 Error, dan 0 Unintended Latch pada seluruh modul src/*.sv dan fpga/top_wrapper.sv."],
+            ["Git & GitHub", "git status, git add -A, git commit, git push", "Sinkronisasi satu repositori (https://github.com/razanhaqiyya/hamming-secded) tanpa duplikasi file src/."],
+            ["Quartus / Vivado", "Import fpga/de10_lite.qsf+.sdc atau fpga/basys3.xdc", "Flow Summary / Utilization (LE/LUT & FF), Timing Analyzer (Fmax & WNS), RTL Viewer/Schematic, serta demo live via fpga_uart_demo.py."],
+            ["Docker Desktop", "Aktifkan WSL Integration (Ubuntu ON); docker run hello-world", "Memastikan container engine aktif sebagai wadah LibreLane tanpa instalasi dependensi manual."],
+            ["LibreLane", "cd librelane && bash run_librelane.sh", "Inspeksi stat.rpt (Yosys), checks.rpt & max.rpt (OpenSTA critical path XOR), power.rpt (OpenROAD), DRC/LVS report, serta parse_logs.py."],
+            ["KLayout", "klayout librelane/runs/*/final/gds/hamming_core.gds", "Zoom Fit (tombol F), toggle layer met1–met5 & PDN, cek barisan sel standar (li1/poly), cek label pin tepi die, dan ambil screenshot GDSII."],
+        ],
+    )
+
+    add_h2(doc, "5.7 Pembagian Peran Tim")
+    add_table(
+        doc,
+        "Tabel 5.2 Pembagian Tanggung Jawab dan Kepemilikan Folder Anggota Tim",
         ["Peran", "Kepemilikan Folder", "Tanggung Jawab Utama", "Bagian Laporan & Presentasi"],
         [
             ["RTL Designer", "src/", "hamming_enc, hamming_dec, error_injector, uart_rx/tx, hamming_core, detect_only", "Bab IV & V (RTL), penjelasan mikroarsitektur & FSM"],

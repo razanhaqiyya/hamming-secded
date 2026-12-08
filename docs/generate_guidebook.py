@@ -673,16 +673,136 @@ def build_guidebook():
     )
 
     # =========================================================================
-    # BAGIAN 5: CHEAT SHEET PRESENTASI & TANYA JAWAB DOSEN
+    # BAGIAN 5: PANDUAN PRAKTIK MENDALAM PER TOOL (9 TOOL EDA)
     # =========================================================================
     add_part_header(
         doc,
         "5",
+        "PANDUAN PRAKTIK MENDALAM UNTUK SETIAP TOOL (9 TOOL EDA)",
+        "Apa yang harus diklik, dilihat, dan dicoba setelah membuka masing-masing aplikasi agar paham 100%",
+    )
+
+    add_p(
+        doc,
+        "Menjalankan perintah di terminal saja tidak cukup — pemahaman sejati (dan nilai A di rubrik ACK3DAB3) datang saat Anda membuka setiap tool, melihat sinyal/laporan di dalamnya, dan melakukan eksperimen kecil. Berikut panduan klik-demi-klik untuk seluruh 9 tool yang dipakai proyek ini."
+    )
+
+    # --- TOOL 1: PYTHON 3 ---
+    add_h2(doc, "5.1 Tool 1: Python 3 (Golden Model & Vector Generator)")
+    add_p(doc, "Fungsi: Kalkulator acuan kebenaran 100% secara matematis sebelum menyentuh hardware.")
+    add_bullet(doc, "Jalankan `python3 tb/golden_model.py` dan perhatikan 3 baris [PASS]: contoh 0xABCD, 1.441.792 kasus 1-bit, dan 946.176 kasus 2-bit.", "Yang harus dilihat: ")
+    add_bullet(doc, "Buka mode interaktif Python di folder `tb/` lalu coba sendiri merusak bit secara manual untuk melihat keajaiban SECDED secara langsung:", "Yang harus dicoba (Eksperimen 2 menit): ")
+    add_cmd(
+        doc,
+        "Eksperimen interaktif encode -> rusak bit -> decode di Python",
+        "cd /mnt/c/Users/VIVOBOOK/.gemini/antigravity/scratch/hamming-secded-22-16/tb\n"
+        "python3 -c \"import golden_model as g; cw=g.encode_secded(0x1234); print('CW:', hex(cw)); print('Rusak bit 13:', g.decode_secded(cw^(1<<13))); print('Rusak bit 5&13:', g.decode_secded(cw^(1<<5)^(1<<13)))\"",
+        "Perhatikan: saat bit 13 dirusak (cw^(1<<13)), hasilnya (0x1234, status=1 CORRECTED, syndrome=13) — data 0x1234 kembali utuh dan syndrome tepat 13! Saat bit 5 dan 13 dirusak bersamaan, status langsung berubah menjadi 2 (UNCORRECTABLE).",
+    )
+
+    # --- TOOL 2: ICARUS VERILOG ---
+    add_h2(doc, "5.2 Tool 2: Icarus Verilog (iverilog & vvp)")
+    add_p(doc, "Fungsi: Simulator yang menjalankan kode SystemVerilog (src/*.sv) seolah-olah chip sudah jadi.")
+    add_bullet(doc, "Perhatikan ringkasan di `tb/sim_hamming.log` dan `tb/sim_core.log`: jumlah PASS/FAIL, counter OK/CORRECTED/UNCORRECTABLE, serta angka cakupan 5 state dan 5 transisi FSM.", "Yang harus dilihat: ")
+    add_bullet(doc, "Coba buktikan bahwa testbench benar-benar 'self-checking' (bukan sekadar cetak PASS palsu): ubah sementara 1 huruf di `src/hamming_enc.sv` (misal balik `~p1`), lalu jalankan `make sim_hamming`. Anda akan langsung melihat ribuan baris `[FAIL]`! Setelah melihat buktinya, kembalikan seperti semula (`git checkout src/hamming_enc.sv`).", "Yang harus dicoba: ")
+
+    # --- TOOL 3: GTKWAVE ---
+    add_h2(doc, "5.3 Tool 3: GTKWave (Inspeksi Gelombang Sinyal .vcd)")
+    add_p(doc, "Fungsi: Osiloskop digital untuk mengintip isi seluruh kabel dan register di dalam chip dari waktu ke waktu.")
+    add_cmd(
+        doc,
+        "Membuka hasil simulasi hamming_core di GTKWave (dari WSL2)",
+        "cd /mnt/c/Users/VIVOBOOK/.gemini/antigravity/scratch/hamming-secded-22-16/tb\ngtkwave tb_core.vcd &",
+        "Setelah jendela GTKWave terbuka, layar awalnya memang kosong (gelombang belum dipilih). Ikuti urutan klik di bawah ini!",
+    )
+    add_h3(doc, "Urutan Klik Setelah GTKWave Terbuka:")
+    add_bullet(doc, "Di panel kiri atas (SST — Signal Search Tree), klik tanda panah di samping `tb_core` lalu klik `dut`.", "1. Buka Hierarki Modul: ")
+    add_bullet(doc, "Di panel kiri bawah (daftar sinyal), pilih sinyal-sinyal penting berikut sambil menahan Ctrl, lalu klik tombol **Append** di bawahnya: `clk_i`, `rst_n_i`, `mode_i[1:0]`, `rx_i`, `state_r[2:0]`, `data_in_r[15:0]`, `cw_enc_r[21:0]`, `cw_inj_r[21:0]`, `syndrome_r[4:0]`, `status_o[1:0]`, `data_o[15:0]`, `tx_o`, `cnt_ok_o[7:0]`, `cnt_corr_o[7:0]`, `cnt_uncorr_o[7:0]`.", "2. Masukkan Sinyal Kunci: ")
+    add_bullet(doc, "Tekan tombol **Zoom Fit** (ikon kaca pembesar dengan kotak di toolbar atas, atau tekan `Alt + Shift + F`) agar seluruh waktu simulasi terlihat.", "3. Zoom Fit: ")
+    add_bullet(doc, "Klik kanan pada `syndrome_r` dan `cnt_*_o` -> **Data Format -> Unsigned Decimal** (agar terbaca angka biasa seperti 9, 14, 1, 2). Klik kanan pada `cw_enc_r` dan `cw_inj_r` -> **Data Format -> Binary** jika ingin melihat bit mana persis yang terbalik!", "4. Ubah Format Angka & Warna: ")
+    add_h3(doc, "3 Hal yang WAJIB Anda Zoom & Amati di GTKWave:")
+    add_bullet(doc, "Zoom in tepat di perbatasan akhir `rx_i` pada transaksi ke-1 (sekitar 3,4 µs). Anda akan melihat `state_r` melompat berurutan `0 (IDLE) -> 1 (ENCODE) -> 2 (INJECT) -> 3 (DECODE) -> 4 (REPORT)` tepat 1 siklus clock (20 ns) per tahap!", "Eksperimen A — Lihat 5 State FSM Berjalan: ")
+    add_bullet(doc, "Geser ke transaksi ke-2 (sekitar 11,5 µs, saat `mode_i = 1`). Bandingkan nilai biner `cw_enc_r` (codeword asli `0x2B78CA`) dengan `cw_inj_r` (setelah dirusak). Hitung dari kanan (bit 0): tepat 1 bit berbeda, dan lihat `syndrome_r` bernilai PERSIS nomor posisi bit yang berbeda itu! Lalu lihat `status_o = 1` dan `data_o = 0xABCD` (pulih sempurna!).", "Eksperimen B — Bukti Koreksi 1-Bit: ")
+    add_bullet(doc, "Geser ke transaksi ke-3 (sekitar 19,7 µs, saat `mode_i = 2`). Bandingkan `cw_enc_r` vs `cw_inj_r`: ada 2 bit yang terbalik! Lihat `status_o` berubah jadi `2` (UNCORRECTABLE), `data_o` menjadi `0xAB4D` (rusak), dan `cnt_uncorr_o` naik menjadi `1`.", "Eksperimen C — Bukti Deteksi 2-Bit: ")
+
+    # --- TOOL 4: VERILATOR ---
+    add_h2(doc, "5.4 Tool 4: Verilator (Static Linter)")
+    add_p(doc, "Fungsi: 'Polisi kode' yang mencari bug tersembunyi (latch, lebar bit tak cocok, sinyal tak terpakai) sebelum sintesis.")
+    add_bullet(doc, "Jalankan `make lint` di folder `tb/`. Tanda 100% bersih adalah tidak ada satu pun baris `%Warning` atau `%Error` dan muncul pesan `[PASS] Verilator lint 100% clean`.", "Yang harus dilihat: ")
+    add_bullet(doc, "Untuk paham kenapa aturan `always_comb` harus punya nilai default, coba hapus sementara baris `status_o = STATUS_OK;` di `src/hamming_dec.sv`, lalu jalankan `make lint`. Verilator akan langsung berteriak `%Warning-LATCH`! Kembalikan lagi dengan `git checkout src/hamming_dec.sv`.", "Yang harus dicoba: ")
+
+    # --- TOOL 5: GIT & GITHUB ---
+    add_h2(doc, "5.5 Tool 5: Git dan GitHub")
+    add_p(doc, "Fungsi: Menyimpan seluruh riwayat perubahan proyek secara aman dan sinkron dengan repositori tim di https://github.com/razanhaqiyya/hamming-secded.")
+    add_cmd(
+        doc,
+        "Alur kerja harian Git setiap kali selesai mengedit file",
+        "git status                  # Lihat file mana saja yang berubah\n"
+        "git diff                    # Lihat baris kode yang ditambah/dihapus\n"
+        "git add -A                  # Siapkan semua perubahan untuk disimpan\n"
+        "git commit -m \"Update Bab VI dengan hasil log aktual\"\n"
+        "git push                    # Kirim ke GitHub",
+        "Selalu jalankan `git pull` sebelum mulai bekerja jika sedang berkolaborasi dengan anggota tim lain.",
+    )
+
+    # --- TOOL 6: QUARTUS / VIVADO ---
+    add_h2(doc, "5.6 Tool 6: Intel Quartus Prime (DE10-Lite) / Xilinx Vivado (Basys 3)")
+    add_p(doc, "Fungsi: Mengubah kode RTL + wrapper menjadi file bitstream yang diprogram ke chip FPGA fisik.")
+    add_h3(doc, "Yang Harus Dibuka Setelah Compile Selesai:")
+    add_bullet(doc, "Buka **Compilation Report -> Flow Summary** untuk mencatat *Total Logic Elements (LE)* dan *Total Registers*. Lalu buka **Timing Analyzer -> Slow 1200mV 85C Model -> Fmax Summary** untuk mencatat nilai Fmax (target > 50 MHz). Buka juga **Tools -> Netlist Viewers -> RTL Viewer** untuk melihat gambar blok rangkaian hasil sintesis Quartus!", "Di Intel Quartus Prime: ")
+    add_bullet(doc, "Klik **Open Implemented Design**, lalu buka **Report Utilization** (catat LUT dan FF) dan **Report Timing Summary** (pastikan WNS >= 0 ns dan lihat jalur kritisnya). Klik **Schematic** untuk melihat rangkaian gerbangnya.", "Di Xilinx Vivado: ")
+    add_bullet(doc, "Program board lewat Programmer/Hardware Manager, jalankan `fpga_uart_demo.py`, lalu gerakkan sakelar `SW[1:0]` satu per satu (`00`, `01`, `10`) sambil mengamati perubahan LEDR[2..4] dan layar 7-segment HEX3..HEX0!", "Eksperimen di Board Fisik: ")
+
+    # --- TOOL 7: DOCKER DESKTOP ---
+    add_h2(doc, "5.7 Tool 7: Docker Desktop")
+    add_p(doc, "Fungsi: Wadah (container) instan yang sudah berisi seluruh tool ASIC (Yosys, OpenROAD, OpenSTA, Magic, Netgen, KLayout) tanpa harus install manual satu per satu.")
+    add_bullet(doc, "Buka Docker Desktop -> ikon **Settings (gerigi)** -> **Resources -> WSL Integration** -> pastikan toggle **Ubuntu** dalam posisi **ON** -> klik *Apply & Restart*.", "Yang harus dicek pertama kali: ")
+    add_bullet(doc, "Jalankan `docker run --rm hello-world` di WSL2 Ubuntu. Jika muncul pesan `Hello from Docker!`, berarti Docker siap dipakai oleh LibreLane.", "Tes cepat: ")
+
+    # --- TOOL 8: LIBRELANE ---
+    add_h2(doc, "5.8 Tool 8: LibreLane (Yosys, OpenROAD, OpenSTA)")
+    add_p(doc, "Fungsi: Menjalankan alur otomatis RTL-to-GDSII pada PDK Sky130 dari kode Verilog hingga layout chip siap pabrikasi.")
+    add_h3(doc, "File Log Penting yang Wajib Dibuka Setelah `bash run_librelane.sh` Selesai:")
+    add_p(doc, "Seluruh hasil run tersimpan di `librelane/runs/<RUN_TAG>/`. Selain menjalankan `python3 parse_logs.py` untuk ringkasan otomatis, buka file-file log asli ini agar Anda bisa menjelaskan isi log di depan dosen:")
+    add_table(
+        doc,
+        ["Tahap / Tool", "Lokasi File Log di librelane/runs/<RUN_TAG>/", "Angka yang Wajib Dibaca & Dijelaskan"],
+        [
+            ["Yosys (Sintesis)", "*-yosys-synthesis/reports/stat.rpt", "Total sel standar, jumlah flip-flop (dfxtp/dfrtp), sel XOR terbanyak, dan total chip area."],
+            ["OpenSTA (Timing)", "*-openroad-stapostpnr/nom_tt_025C_1v80/checks.rpt & max.rpt", "Setup Slack (WNS/TNS), Hold Slack, serta daftar gerbang dari Startpoint ke Endpoint pada critical path (buktikan rantai XOR!)."],
+            ["OpenROAD (Floorplan)", "*-openroad-floorplan/or_metrics_out.json atau metrics.json", "Ukuran Die (um x um), Ukuran Core (um x um), dan Utilisasi (%)."],
+            ["OpenROAD (Power)", "*-openroad-stapostpnr/nom_tt_025C_1v80/power.rpt", "Internal Power, Switching Power, Leakage Power, dan Total Power (mW)."],
+            ["Signoff (DRC & LVS)", "*-magic-drc/reports/drc_violations.magic.rpt & *-netgen-lvs/reports/lvs.netgen.rpt", "Pastikan `count: 0` (DRC 0 pelanggaran) dan `Circuits match uniquely` (LVS Clean)!"],
+        ],
+    )
+
+    # --- TOOL 9: KLAYOUT ---
+    add_h2(doc, "5.9 Tool 9: KLayout (Melihat Layout Chip Silikon GDSII)")
+    add_p(doc, "Fungsi: Penampil peta geometri fisik chip silikon (`.gds`) untuk inspeksi visual dan bukti presentasi.")
+    add_cmd(
+        doc,
+        "Membuka file hasil akhir GDSII di KLayout",
+        "klayout /mnt/c/Users/VIVOBOOK/.gemini/antigravity/scratch/hamming-secded-22-16/librelane/runs/*/final/gds/hamming_core.gds &",
+        "Setelah jendela KLayout terbuka, gambar chip akan langsung tampil penuh warna!",
+    )
+    add_h3(doc, "Yang Harus Diklik & Dilihat Setelah KLayout Terbuka:")
+    add_bullet(doc, "Tekan tombol **`F`** di keyboard untuk Zoom Fit (melihat seluruh kotak die). Putar scroll mouse untuk zoom in sangat dekat sampai terlihat bentuk kotak-kotak transistor dan garis kabel logam.", "1. Navigasi Zoom: ")
+    add_bullet(doc, "Di panel **Layers** sebelah kanan, klik kanan -> **Hide All**. Lalu klik ganda (nyalakan) satu per satu: `met1` (biru), `met2` (ungu/merah muda), `met3`, `met4`, `met5` (garis daya tebal Power Distribution Network / PDN). Amati bahwa lapisan logam ganjil dan genap arahnya saling tegak lurus (horizontal vs vertikal) untuk mencegah korsleting!", "2. Eksplorasi Lapisan Logam (Metal 1-5): ")
+    add_bullet(doc, "Nyalakan layer `li1` dan `poly`, lalu zoom in ke tengah chip: Anda akan melihat barisan rapi sel standar CMOS (inverter, XOR, flip-flop) yang disusun sejajar oleh OpenROAD.", "3. Melihat Barisan Sel Standar: ")
+    add_bullet(doc, "Zoom ke keempat tepi kotak chip dan cari label teks `clk_i`, `rx_i`, `tx_o`, `mode_i[0]`, `status_o[0]` — posisinya sesuai persis dengan file `librelane/pin_order.cfg` yang kita buat!", "4. Cek Posisi Pin I/O: ")
+    add_bullet(doc, "Ambil 2 screenshot (File -> Screenshot): satu tampilan penuh seluruh chip (Zoom Fit) dan satu tampilan zoom-in kabel & sel standar untuk dimasukkan ke Bab VI Laporan dan Slide Presentasi!", "5. Screenshot untuk Laporan: ")
+
+    # =========================================================================
+    # BAGIAN 6: CHEAT SHEET PRESENTASI & TANYA JAWAB DOSEN
+    # =========================================================================
+    add_part_header(
+        doc,
+        "6",
         "CHEAT SHEET DEMO, TROUBLESHOOTING & Q&A DOSEN",
         "Jawaban cerdas untuk pertanyaan paling sering muncul saat sidang/presentasi W14-16",
     )
 
-    add_h2(doc, "5.1 Pertanyaan Favorit Dosen & Cara Menjawabnya")
+    add_h2(doc, "6.1 Pertanyaan Favorit Dosen & Cara Menjawabnya")
     qa_rows = [
         [
             "Kenapa kode Hamming untuk 16-bit data butuh 22 bit, bukan 21 atau 20 bit?",
@@ -715,7 +835,7 @@ def build_guidebook():
     ]
     add_table(doc, ["Pertanyaan Dosen", "Jawaban Singkat & Tepat Sasaran"], qa_rows, col_widths=[5.5, 10.5])
 
-    add_h2(doc, "5.2 Troubleshooting Cepat (Jika Ada Masalah Saat Praktik)")
+    add_h2(doc, "6.2 Troubleshooting Cepat (Jika Ada Masalah Saat Praktik)")
     add_table(
         doc,
         ["Masalah", "Penyebab Umum", "Solusi Cepat"],
@@ -728,11 +848,11 @@ def build_guidebook():
     )
 
     # =========================================================================
-    # BAGIAN 6: GLOSARIUM ISTILAH UNTUK PEMULA
+    # BAGIAN 7: GLOSARIUM ISTILAH UNTUK PEMULA
     # =========================================================================
     add_part_header(
         doc,
-        "6",
+        "7",
         "GLOSARIUM ISTILAH PENTING (KAMUS PEMULA)",
         "Arti singkat seluruh istilah teknis yang muncul di laporan dan slide",
     )
