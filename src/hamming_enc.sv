@@ -1,16 +1,3 @@
-// ============================================================================
-// Module      : hamming_enc
-// Description : Combinational Hamming SECDED (22,16) Encoder
-//               Codeword cw_o[21:0] bit placement:
-//                 Bit 0            : Overall even parity (XOR of bits 1..21)
-//                 Bits 1,2,4,8,16  : Hamming parity p1, p2, p4, p8, p16
-//                 Bit 3            : D0
-//                 Bits 5..7        : D1..D3
-//                 Bits 9..15       : D4..D10
-//                 Bits 17..21      : D11..D15
-// Portability : Pure synthesizable SystemVerilog, zero vendor primitives.
-// ============================================================================
-
 module hamming_enc (
     input  logic [15:0] data_i,
     output logic [21:0] cw_o

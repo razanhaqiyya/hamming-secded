@@ -1,12 +1,3 @@
-// ============================================================================
-// Module      : hamming_dec
-// Description : Combinational Hamming SECDED (22,16) Decoder
-//               - Corrects any 1-bit error (status_o = 2'b01)
-//               - Detects any 2-bit error  (status_o = 2'b10)
-//               - Passes clean word        (status_o = 2'b00)
-// Portability : Pure synthesizable SystemVerilog, zero vendor primitives.
-// ============================================================================
-
 module hamming_dec (
     input  logic [21:0] cw_i,
     output logic [15:0] data_o,
