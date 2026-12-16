@@ -11,18 +11,19 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$SCRIPT_DIR"
+ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$ROOT_DIR"
 
 echo "[1/3] Running LibreLane Sky130 for hamming_core..."
-librelane --dockerized config.json
+librelane --dockerized librelane/config.json
 
 echo "[2/3] Running LibreLane Sky130 for detect_only (PPA comparison)..."
-librelane --dockerized config_detect.json
+librelane --dockerized librelane/config_detect.json
 
 if [[ "${1:-}" == "--cross-pdk" ]]; then
     echo "[3/3] Running LibreLane GF180MCU (Cross-PDK comparison)..."
-    librelane --dockerized --pdk gf180mcuD config.json
+    librelane --dockerized --pdk gf180mcuD librelane/config.json
 fi
 
 echo "[DONE] Parsing metrics from latest runs..."
-python3 parse_logs.py
+python3 "$SCRIPT_DIR/parse_logs.py"
